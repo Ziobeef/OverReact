@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { QueryClientContext, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import axios from "axios";
 import React, { useEffect } from "react";
 import toast, { Toaster } from "react-hot-toast";
@@ -15,6 +15,37 @@ function Identity() {
   const [addressl, setAddressl] = React.useState("");
   const [agel, setAgel] = React.useState("");
   const [genderl, setGenderl] = React.useState("");
+
+  const queryClient = useQueryClient();
+
+  const createMutation = useMutation({
+    mutationFn: async() => {
+      const response = await axios.post(
+          "https://sheetdb.io/api/v1/uthxirp5ujyfe",
+          {
+            data: {
+              id: id,
+              name: name,
+              address: address,
+              age: age,
+              gender: gender,
+            },
+          },
+ 
+          
+        );
+       
+        return response.data
+    },
+    onSuccess: () => {
+               toast.success("Data berhasil dianukan!");
+      queryClient.invalidateQueries({ queryKey: ["identity"] });
+      
+    },
+    onError: (error) => {
+      toast.error(error.message);
+    }   
+  });
 
   const handleForm = async (type) => {
     try {
@@ -66,16 +97,28 @@ function Identity() {
       const response = await axios.get("https://sheetdb.io/api/v1/uthxirp5ujyfe");
       // setData(response.data);
       const result = await response.data;
-       console.log(response);
-       return result;
+      console.log(response);
+      return result;
     } catch (error) {
       toast.error(error.message);
-     
     }
   };
-  const { tanData, isLoading, isError, error } = useQuery({
+  const {
+    data: tanData,
+    isLoading,
+    isError,
+    error,
+  } = useQuery({
     queryKey: ["identity"],
-    queryFn: getData,
+    queryFn: async () => {
+      try {
+        const response = await axios.get("https://sheetdb.io/api/v1/uthxirp5ujyfe");
+        const result = await response.data;
+        return result;
+      } catch (error) {
+        toast.error(error.message);
+      }
+    },
   });
   if (isLoading) {
     return <div>Loading...</div>;
@@ -122,7 +165,13 @@ function Identity() {
       <label>Gender</label>
       <input type="text" value={gender} onChange={(e) => setGender(e.target.value)} />
       <br />
-      <button onClick={() => handleForm("create")}>Create Submit</button>
+      <button
+        onClick={() => {
+          createMutation.mutate("create");
+        }}
+      >
+        Create Submit
+      </button>
       <div>
         <br />
         <label>ID</label>
